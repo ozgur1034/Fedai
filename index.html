@@ -9,7 +9,7 @@
 :root[data-theme=dark]{color-scheme:dark;--bg:#10132a;--card:#1c2142;--ink:#eef0fa;--mut:#a3a9cc;--a:#c3cbe6;--b:#5b679a}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
 main{max-width:520px;margin:auto;padding:18px 14px}
-header{display:flex;justify-content:space-between;align-items:baseline}
+header{display:flex;justify-content:space-between;align-items:center}
 h1{font-size:2.2rem;font-weight:800;margin:0}
 .seg{display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px;margin:10px 0}
 button{font:inherit;color:var(--ink);background:none;border:0;border-radius:9px;padding:10px;cursor:pointer;transition:background .2s,transform .1s}
@@ -39,10 +39,23 @@ h1 svg{vertical-align:-5px}#tag{margin:0;color:var(--mut)}
 .bril{position:absolute;z-index:3;width:7%;aspect-ratio:1;border-radius:50%;background:#1baca6;color:#fff;display:grid;place-items:center;font-weight:800;font-size:clamp(13px,3.5vw,18px);box-shadow:0 2px 8px #0007;pointer-events:none;animation:pop .45s cubic-bezier(.3,1.8,.5,1)}
 @keyframes pop{from{scale:0}}
 small{color:var(--mut);display:block;margin-top:12px}
+.opts{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+#theme{background:var(--card);box-shadow:0 2px 8px #0002}
+#boards button{width:30px;height:30px;padding:0;margin-left:8px;border-radius:50%;background:var(--c);border:3px solid var(--card)}
+#boards button[aria-pressed=true]{outline:3px solid var(--ink)}
+#board[data-b=g]{--a:#ebecd0;--b:#739552}#board[data-b=w]{--a:#f0d9b5;--b:#b58863}
+.seg,.row button{box-shadow:0 2px 10px #0002}[hidden]{display:none!important}
+.bril{width:9%!important;background:none!important;box-shadow:none!important;filter:drop-shadow(0 0 7px #2fd4c4) drop-shadow(0 3px 3px #0008)}
+.spark{position:absolute;left:46%;top:46%;width:8%;height:8%;border-radius:50%;background:#aefcf2;rotate:var(--r);animation:spark .8s .15s ease-out both}
+@keyframes spark{from{translate:0 0;opacity:1}to{opacity:0;transform:translateX(420%) scale(.3)}}
+.bril svg{width:100%;height:100%;display:block;overflow:visible}
+.bril::after{content:"";position:absolute;inset:4%;border-radius:50%;border:3px solid #2fd4c4;animation:ring .7s ease-out 2 both}
+@keyframes ring{from{opacity:1;scale:1}to{opacity:0;scale:2.1}}
 </style></head><body><main>
-<header><h1><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path fill="#ffc83d" d="M16 2 28 6v10c0 7-5 12-12 14C9 28 4 23 4 16V6z"/><text x="16" y="22" text-anchor="middle" font-size="17" font-weight="800" fill="#191d38">!!</text></svg> Fedai</h1><span id="streak"></span></header>
+<header><h1><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path fill="#ffc83d" d="M16 2 28 6v10c0 7-5 12-12 14C9 28 4 23 4 16V6z"/><text x="16" y="22" text-anchor="middle" font-size="17" font-weight="800" fill="#191d38">!!</text></svg> Fedai</h1><button id="theme"></button></header>
 <div class="seg" id="mode"><button><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Günlük</button><button><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6M17 2v5h-5"/></svg>Alıştırma</button></div>
 <div class="seg" id="lvl"><button>Kolay</button><button>Orta</button><button>Zor</button><button>Feda !!</button></div>
+<div class="opts"><span id="streak"></span><span id="boards"><button data-b="" aria-label="Mavi tahta" style="--c:#7b87b8"></button><button data-b="g" aria-label="Yeşil tahta" style="--c:#739552"></button><button data-b="w" aria-label="Ahşap tahta" style="--c:#b58863"></button></span></div>
 <p id="tag">Feda et, mat et.</p>
 <div id="board"></div>
 <p id="msg" aria-live="polite"></p>
@@ -62,7 +75,8 @@ const xy=s=>`translate(${(s.charCodeAt(0)-97)*100}%,${(8-s[1])*100}%)`;
 // tahta sesi: kısa filtreli gürültü + tok gövde sesi
 function knock(t,freq,vol){const n=Math.floor(ac.sampleRate*.05),buf=ac.createBuffer(1,n,ac.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.exp(-i/(n*.12));const s=ac.createBufferSource(),q=ac.createBiquadFilter(),v=ac.createGain();s.buffer=buf;q.type="bandpass";q.frequency.value=freq;q.Q.value=1.2;v.gain.value=vol;s.connect(q).connect(v).connect(ac.destination);s.start(t);tone(t,freq*.16,vol*.25,.06)}
 function tone(t,f,vol,d){const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d)}
-function snd(k,wait=0){try{ac=ac||new AudioContext();ac.resume();const t=ac.currentTime+wait;if(k==="move")knock(t,1100,.9);else if(k==="cap"){knock(t,2100,1.2);knock(t+.035,900,.8)}else if(k==="check"){knock(t,1300,1);tone(t+.02,880,.08,.18)}else if(k==="win")[523,659,784].forEach((f,i)=>tone(t+.12+i*.09,f,.1,.35));else tone(t,150,.15,.2)}catch(e){}}
+function snd(k,wait=0){try{ac=ac||new AudioContext();ac.resume();const t=ac.currentTime+wait;if(k==="move")knock(t,1100,.9);else if(k==="cap"){knock(t,2100,1.2);knock(t+.035,900,.8)}else if(k==="check"){knock(t,1300,1);tone(t+.02,880,.08,.18)}else if(k==="bril"){knock(t,1500,.8);[1047,1319,1568,2093].forEach((f,i)=>{tone(t+i*.07,f,.11,.7);tone(t+i*.07,f*2.01,.025,.45)});tone(t+.28,3136,.04,.9)}
+else if(k==="win")[523,659,784].forEach((f,i)=>tone(t+.12+i*.09,f,.1,.35));else tone(t,150,.15,.2)}catch(e){}}
 function piece(s,p){const e=document.createElement("div");e.className="p";e.innerHTML=`<svg viewBox="0 0 45 45">${SVG[p.color==="w"?p.type.toUpperCase():p.type]}</svg>`;e.style.transform=xy(s);B.appendChild(e);els[s]=e}
 function setup(){document.querySelectorAll(".bril").forEach(e=>e.remove());for(const s in els)els[s].remove();els={};for(const s in sq){const p=g.get(s);if(p)piece(s,p)}}
 function slide(m){const e=els[m.from],c=els[m.to];if(c){c.style.opacity=0;setTimeout(()=>c.remove(),250)}
@@ -73,12 +87,12 @@ for(const s in sq)sq[s].className="s"+((+s[1]+s.charCodeAt(0))%2?" d":"")+(s===s
 [...$("mode").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===mode));
 [...$("lvl").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===lvl));
 let n=0,d=S.days[day]?day:day-1;while(S.days[d]){n++;d--}$("streak").textContent=`Günlük seri: ${n} gün`;
-$("next").hidden=!mode;
+$("next").hidden=!mode;$("lvl").hidden=!mode;
 const t=new Date();t.setHours(24,0,0,0);const m=Math.ceil((t-new Date())/6e4);
-$("info").textContent=mode?"":`${now.toLocaleDateString("tr-TR",{day:"numeric",month:"long"})} bulmacası. Bugün çözülen: ${(S.days[day]||[]).length}/4. Yenilenmeye ${Math.floor(m/60)} sa ${m%60} dk.`}
+$("info").textContent=mode?"":`${now.toLocaleDateString("tr-TR",{day:"numeric",month:"long"})} bulmacası. Yeni bulmacaya ${Math.floor(m/60)} sa ${m%60} dk.`}
 const say=t=>$("msg").textContent=t;
-function load(random){clearTimeout(timer);const p=POOL[lvl];g=new Chess(p[mode?(random??0):day%p.length]);load.i=random;
-left=lvl?2:1;sel=last=null;done=busy=false;setup();say(`Beyaz oynar, ${left} hamlede mat.`+(!mode&&S.days[day]?.includes(lvl)?" Bunu bugün çözdün ✓":""));paint()}
+function load(random){clearTimeout(timer);if(!mode)lvl=((day*2654435761)>>>0)%4294967291%97%POOL.length;const p=POOL[lvl];g=new Chess(p[mode?(random??0):day%p.length]);load.i=random;
+left=lvl?2:1;sel=last=null;done=busy=false;setup();say(`${mode?"":"Günün bulmacası ("+["kolay","orta","zor","feda"][lvl]+"). "}Beyaz oynar, ${left} hamlede mat.`+(!mode&&S.days[day]?.includes(lvl)?" Bunu bugün çözdün ✓":""));paint()}
 const rnd=()=>Math.floor(Math.random()*POOL[lvl].length);
 function mates1(){return g.moves().some(m=>{g.move(m);const x=g.in_checkmate();g.undo();return x})}
 function good(){if(g.in_checkmate())return true;if(left<2)return false;const r=g.moves();return r.length>0&&r.every(m=>{g.move(m);const x=mates1();g.undo();return x})}
@@ -86,9 +100,11 @@ const VAL={p:1,n:3,b:3,r:5,q:9,k:0};
 // feda: rakip taşı alabiliyor ve bu alış malzeme kazandırıyor gibi görünüyor
 function isSac(m){const v=VAL[m.piece];if(v<=(VAL[m.captured]||0))return false;return g.moves({verbose:true}).some(c=>{if(c.to!==m.to)return false;g.move(c);const back=g.moves({verbose:true}).some(x=>x.to===m.to);g.undo();return !back||(VAL[c.piece]>0&&VAL[c.piece]<v)})}
 const unbadge=()=>document.querySelectorAll(".bril").forEach(e=>e.remove());
-function badge(s){const e=document.createElement("div");e.className="bril";e.textContent="!!";e.title="Muhteşem hamle";e.style.left=Math.min(93,(s.charCodeAt(0)-97)*12.5+8)+"%";e.style.top=Math.max(0,(8-s[1])*12.5-2)+"%";B.appendChild(e);snd("win",.15)}
+function badge(s){const e=document.createElement("div");e.className="bril";e.innerHTML=`<svg viewBox="0 0 40 40"><defs><radialGradient id="bg" cx=".35" cy=".25" r=".85"><stop stop-color="#5ee6d8"/><stop offset=".55" stop-color="#1baca6"/><stop offset="1" stop-color="#0b6f6d"/></radialGradient></defs><circle cx="20" cy="20" r="19" fill="url(#bg)"/><circle cx="20" cy="20" r="18.2" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.4"/><ellipse cx="20" cy="10" rx="12" ry="6.5" fill="#fff" opacity=".18"/><g id="m" fill="#06514f" opacity=".45" transform="translate(0 1.6)"><path d="M10.5 11a3.2 3.2 0 0 1 6.4 0l-1.5 12.5a1.7 1.7 0 0 1-3.4 0zM23.1 11a3.2 3.2 0 0 1 6.4 0L28 23.5a1.7 1.7 0 0 1-3.4 0z"/><circle cx="13.7" cy="30" r="3"/><circle cx="26.3" cy="30" r="3"/></g><g fill="#fff"><path d="M10.5 11a3.2 3.2 0 0 1 6.4 0l-1.5 12.5a1.7 1.7 0 0 1-3.4 0zM23.1 11a3.2 3.2 0 0 1 6.4 0L28 23.5a1.7 1.7 0 0 1-3.4 0z"/><circle cx="13.7" cy="30" r="3"/><circle cx="26.3" cy="30" r="3"/></g></svg>`;e.title="Muhteşem hamle";e.style.left=Math.min(93,(s.charCodeAt(0)-97)*12.5+8)+"%";e.style.top=Math.max(0,(8-s[1])*12.5-2)+"%";B.appendChild(e);snd("bril",.18);
+for(let i=0;i<8;i++){const d=document.createElement("i");d.className="spark";d.style.setProperty("--r",i*45+"deg");e.appendChild(d)}
+setTimeout(()=>{e.style.transition="opacity .35s,scale .35s";e.style.opacity=0;e.style.scale=".5";setTimeout(()=>e.remove(),350)},1500)}
 function play(from,to){unbadge();const m=g.move({from,to,promotion:"q"});if(!m)return false;sel=null;const ok=good(),bril=ok&&isSac(m);slide(m);
-if(g.in_checkmate()){done=true;snd("win");if(!mode){const d=S.days[day]||(S.days[day]=[]);if(!d.includes(lvl))d.push(lvl);save()}say("Mat! Harika iş.")}
+if(g.in_checkmate()){done=true;if(!bril)snd("win");if(!mode){const d=S.days[day]||(S.days[day]=[]);if(!d.includes(lvl))d.push(lvl);save()}say("Mat! Harika iş.")}
 else if(ok){busy=true;left=1;say("Doğru hamle. Siyah düşünüyor…");timer=setTimeout(()=>{const r=g.moves({verbose:true}),x=g.move(r[Math.floor(Math.random()*r.length)]);slide(x);busy=false;say("Şimdi mat et.");paint()},650)}
 else{busy=true;say("Bu hamle mat getirmiyor. Tekrar dene.");timer=setTimeout(()=>{g.undo();setup();last=null;busy=false;B.classList.add("no");snd("bad");setTimeout(()=>B.classList.remove("no"),350);paint()},450)}
 if(bril){badge(m.to);say("Muhteşem!! Harika bir feda."+(done?" Ve mat!":""))}
@@ -102,5 +118,9 @@ $("reset").onclick=()=>load(load.i);
 $("next").onclick=()=>load(rnd());
 [...$("mode").children].forEach((b,i)=>b.onclick=()=>{mode=i;load(i?rnd():undefined)});
 [...$("lvl").children].forEach((b,i)=>b.onclick=()=>{lvl=i;load(mode?rnd():undefined)});
-load();
+const dark=()=>S.theme?S.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+function look(){if(S.theme)document.documentElement.dataset.theme=S.theme;$("theme").textContent=dark()?"☀️":"🌙";$("theme").setAttribute("aria-label",dark()?"Açık moda geç":"Koyu moda geç");B.dataset.b=S.board||"";for(const b of $("boards").children)b.setAttribute("aria-pressed",b.dataset.b===(S.board||""))}
+$("theme").onclick=()=>{S.theme=dark()?"light":"dark";save();look()};
+for(const b of $("boards").children)b.onclick=()=>{S.board=b.dataset.b;save();look()};
+look();load();
 </script></body></html>
