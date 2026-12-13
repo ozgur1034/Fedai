@@ -51,15 +51,22 @@ small{color:var(--mut);display:block;margin-top:12px}
 .bril svg{width:100%;height:100%;display:block;overflow:visible}
 .bril::after{content:"";position:absolute;inset:4%;border-radius:50%;border:3px solid #2fd4c4;animation:ring .7s ease-out 2 both}
 @keyframes ring{from{opacity:1;scale:1}to{opacity:0;scale:2.1}}
+#hud{display:flex;justify-content:space-between;font-size:1.25rem;font-weight:800;background:var(--card);border-radius:10px;padding:8px 14px;margin-bottom:8px}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;text-align:center;font-size:.8rem;color:var(--mut)}
+#stats div{background:var(--card);border-radius:10px;padding:10px 4px}#stats b{display:block;font-size:1.5rem;color:var(--ink)}
+.conf{position:absolute;left:50%;top:45%;width:9px;height:14px;z-index:4;pointer-events:none}
 </style></head><body><main>
 <header><h1><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path fill="#ffc83d" d="M16 2 28 6v10c0 7-5 12-12 14C9 28 4 23 4 16V6z"/><text x="16" y="22" text-anchor="middle" font-size="17" font-weight="800" fill="#191d38">!!</text></svg> Fedai</h1><button id="theme"></button></header>
-<div class="seg" id="mode"><button><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Günlük</button><button><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6M17 2v5h-5"/></svg>Alıştırma</button></div>
+<div class="seg" id="mode"><button><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Günlük</button><button><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6M17 2v5h-5"/></svg>Alıştırma</button><button>⚡ Yarış</button></div>
 <div class="seg" id="lvl"><button>Kolay</button><button>Orta</button><button>Zor</button><button>Feda !!</button></div>
 <div class="opts"><span id="streak"></span><span id="boards"><button data-b="" aria-label="Mavi tahta" style="--c:#7b87b8"></button><button data-b="g" aria-label="Yeşil tahta" style="--c:#739552"></button><button data-b="w" aria-label="Ahşap tahta" style="--c:#b58863"></button></span></div>
 <p id="tag">Feda et, mat et.</p>
+<div id="hud" hidden></div>
 <div id="board"></div>
 <p id="msg" aria-live="polite"></p>
 <div class="row"><button id="hint"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v1h6v-1a6 6 0 0 0-3-11"/></svg>İpucu</button><button id="reset"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6M7 2v5h5"/></svg>Baştan</button><button id="next"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Yeni bulmaca</button></div>
+<div class="row" style="margin-top:8px"><button id="share">📤 Sonucu paylaş</button></div>
+<div id="stats"></div>
 <small id="info"></small>
 <small>Taş çizimleri: Colin M. L. Burnett (cburnett)</small>
 </main>
@@ -87,11 +94,11 @@ for(const s in sq)sq[s].className="s"+((+s[1]+s.charCodeAt(0))%2?" d":"")+(s===s
 [...$("mode").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===mode));
 [...$("lvl").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===lvl));
 let n=0,d=S.days[day]?day:day-1;while(S.days[d]){n++;d--}$("streak").textContent=`Günlük seri: ${n} gün`;
-$("next").hidden=!mode;$("lvl").hidden=!mode;
+$("next").hidden=mode!==1;$("lvl").hidden=mode!==1;$("hint").hidden=$("reset").hidden=mode===2;$("share").parentNode.hidden=!(mode===0&&S.days[day]?.length);stats();
 const t=new Date();t.setHours(24,0,0,0);const m=Math.ceil((t-new Date())/6e4);
 $("info").textContent=mode?"":`${now.toLocaleDateString("tr-TR",{day:"numeric",month:"long"})} bulmacası. Yeni bulmacaya ${Math.floor(m/60)} sa ${m%60} dk.`}
 const say=t=>$("msg").textContent=t;
-function load(random){clearTimeout(timer);if(!mode)lvl=((day*2654435761)>>>0)%4294967291%97%POOL.length;const p=POOL[lvl];g=new Chess(p[mode?(random??0):day%p.length]);load.i=random;
+function load(random){clearTimeout(timer);clearTimeout(Y.next);if(mode!==2){Y.on=false;$("hud").hidden=true}if(!mode)lvl=((day*2654435761)>>>0)%4294967291%97%POOL.length;const p=POOL[lvl];g=new Chess(p[mode?(random??0):day%p.length]);load.i=random;
 left=lvl?2:1;sel=last=null;done=busy=false;setup();say(`${mode?"":"Günün bulmacası ("+["kolay","orta","zor","feda"][lvl]+"). "}Beyaz oynar, ${left} hamlede mat.`+(!mode&&S.days[day]?.includes(lvl)?" Bunu bugün çözdün ✓":""));paint()}
 const rnd=()=>Math.floor(Math.random()*POOL[lvl].length);
 function mates1(){return g.moves().some(m=>{g.move(m);const x=g.in_checkmate();g.undo();return x})}
@@ -104,9 +111,9 @@ function badge(s){const e=document.createElement("div");e.className="bril";e.inn
 for(let i=0;i<8;i++){const d=document.createElement("i");d.className="spark";d.style.setProperty("--r",i*45+"deg");e.appendChild(d)}
 setTimeout(()=>{e.style.transition="opacity .35s,scale .35s";e.style.opacity=0;e.style.scale=".5";setTimeout(()=>e.remove(),350)},1500)}
 function play(from,to){unbadge();const m=g.move({from,to,promotion:"q"});if(!m)return false;sel=null;const ok=good(),bril=ok&&isSac(m);slide(m);
-if(g.in_checkmate()){done=true;if(!bril)snd("win");if(!mode){const d=S.days[day]||(S.days[day]=[]);if(!d.includes(lvl))d.push(lvl);save()}say("Mat! Harika iş.")}
+if(g.in_checkmate()){done=true;if(!bril)snd("win");won(bril);if(!mode){const d=S.days[day]||(S.days[day]=[]);if(!d.includes(lvl))d.push(lvl);save()}say("Mat! Harika iş.")}
 else if(ok){busy=true;left=1;say("Doğru hamle. Siyah düşünüyor…");timer=setTimeout(()=>{const r=g.moves({verbose:true}),x=g.move(r[Math.floor(Math.random()*r.length)]);slide(x);busy=false;say("Şimdi mat et.");paint()},650)}
-else{busy=true;say("Bu hamle mat getirmiyor. Tekrar dene.");timer=setTimeout(()=>{g.undo();setup();last=null;busy=false;B.classList.add("no");snd("bad");setTimeout(()=>B.classList.remove("no"),350);paint()},450)}
+else{busy=true;say("Bu hamle mat getirmiyor. Tekrar dene.");lost();timer=setTimeout(()=>{g.undo();setup();last=null;busy=false;B.classList.add("no");snd("bad");setTimeout(()=>B.classList.remove("no"),350);paint()},450)}
 if(bril){badge(m.to);say("Muhteşem!! Harika bir feda."+(done?" Ve mat!":""))}
 paint();return true}
 const at=e=>{const r=B.getBoundingClientRect(),f=Math.floor((e.clientX-r.left)/r.width*8),k=8-Math.floor((e.clientY-r.top)/r.height*8);return f>=0&&f<8&&k>0&&k<9?"abcdefgh"[f]+k:null};
@@ -122,5 +129,17 @@ const dark=()=>S.theme?S.theme==="dark":matchMedia("(prefers-color-scheme: dark)
 function look(){if(S.theme)document.documentElement.dataset.theme=S.theme;$("theme").textContent=dark()?"☀️":"🌙";$("theme").setAttribute("aria-label",dark()?"Açık moda geç":"Koyu moda geç");B.dataset.b=S.board||"";for(const b of $("boards").children)b.setAttribute("aria-pressed",b.dataset.b===(S.board||""))}
 $("theme").onclick=()=>{S.theme=dark()?"light":"dark";save();look()};
 for(const b of $("boards").children)b.onclick=()=>{S.board=b.dataset.b;save();look()};
+var Y;
+function stats(){$("stats").innerHTML=[[Object.keys(S.days).length,"Gün"],[S.total||0,"Çözülen"],[S.bril||0,"Muhteşem !!"],[S.best||0,"Yarış rekoru"]].map(([v,t])=>`<div><b>${v}</b>${t}</div>`).join("")}
+function confetti(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;for(let i=0;i<40;i++){const e=document.createElement("i");e.className="conf";e.style.background=["#ffc83d","#1baca6","#f0364f","#fff"][i%4];B.appendChild(e);const x=(Math.random()-.5)*420;e.animate([{transform:"none"},{transform:`translate(${x*.7}px,${-80-Math.random()*150}px) rotate(200deg)`,offset:.4},{transform:`translate(${x}px,260px) rotate(600deg)`,opacity:0}],{duration:1100+Math.random()*500,easing:"ease-out"}).onfinish=()=>e.remove()}}
+function won(bril){S.total=(S.total||0)+1;if(bril)S.bril=(S.bril||0)+1;confetti();if(Y.on){Y.score++;S.best=Math.max(S.best||0,Y.score);hud();Y.next=setTimeout(nextRush,1100)}save()}
+function lost(){if(!Y.on)return;Y.lives--;hud();if(Y.lives<1)endRush()}
+function hud(){const s=Math.max(0,Math.ceil((Y.end-Date.now())/1000));$("hud").innerHTML=`<span>⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}</span><span>Skor ${Y.score}</span><span>${"❤️".repeat(Math.max(0,Y.lives))}</span>`}
+function nextRush(){if(!Y.on)return;lvl=Math.min(3,Math.floor(Y.score/3));load(rnd())}
+function endRush(){Y.on=false;done=true;clearTimeout(Y.next);say(`Yarış bitti! Skorun ${Y.score}, rekorun ${S.best||0}. Tekrar için ⚡ Yarış'a bas.`);stats()}
+function startRush(){mode=2;Y={on:true,score:0,lives:3,end:Date.now()+180000};$("hud").hidden=false;hud();nextRush()}
+Y={on:false};setInterval(()=>{if(!Y.on)return;hud();if(Date.now()>=Y.end)endRush()},250);
+$("mode").children[2].onclick=startRush;
+$("share").onclick=async()=>{const t=`Fedai ♞ ${now.toLocaleDateString("tr-TR")} günün bulmacasını çözdüm! https://ozgur1034.github.io/Fedai/`;try{await navigator.clipboard.writeText(t);say("Kopyalandı, istediğin yere yapıştır.")}catch(e){say(t)}};
 look();load();
 </script></body></html>
