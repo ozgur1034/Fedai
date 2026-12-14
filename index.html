@@ -149,7 +149,7 @@ function lesson(i,anim){clearTimeout(timer);unbadge();li=i;g=new Chess();last=se
 $("mode").children[3].onclick=()=>{mode=3;clearTimeout(Y.next);Y.on=false;$("hud").hidden=true;$("lesson").hidden=false;lesson(0)};
 $("fwd").onclick=()=>lesson(li+1,true);$("back").onclick=()=>lesson(li-1);
 // Google Analytics: kendi ölçüm kimliğini buraya yaz (G-...)
-const GA_ID="";
+const GA_ID="G-T2HXC8LTQG";
 function startGA(){const s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id="+GA_ID;document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config",GA_ID)}
 if(GA_ID){if(S.ga===1)startGA();else if(S.ga===undefined){const c=document.createElement("div");c.className="row";c.style.cssText="margin-top:12px;align-items:center";c.innerHTML="<small>Ziyaretçi sayımı için Google Analytics çerezi kullanılsın mı?</small><button>Evet</button><button>Hayır</button>";document.querySelector("main").appendChild(c);[...c.querySelectorAll("button")].forEach((b,i)=>b.onclick=()=>{S.ga=i?0:1;save();c.remove();if(!i)startGA()})}}
 look();load();
